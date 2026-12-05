@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TGMS – Supplier Management</title>
+    <meta name="description" content="Manage your textile supplier network — register, edit, deactivate and manage contract terms.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <script>window.ACTIVE_MODULE = 'suppliers';</script>
+</head>
+<body>
+
+<!-- ================================================
+     TOP BAR
+     ================================================ -->
+<header class="topbar" role="banner">
+    <div class="topbar-brand">
+        <button class="hamburger" id="sidebarToggle" aria-label="Toggle sidebar">
+            <span></span><span></span><span></span>
+        </button>
+        <div class="topbar-logo" aria-hidden="true">TG</div>
+        <div class="topbar-title">
+            <span>TGMS</span>
+            <span>Textile &amp; Garment Management</span>
+        </div>
+    </div>
+
+    <div class="user-info">
+        <div class="user-avatar" id="userAvatar" aria-hidden="true">U</div>
+        <div class="user-details">
+            <span class="user-name" id="userLabel">Loading...</span>
+            <span class="user-role" id="userRoleLabel"></span>
+        </div>
+        <button class="logout-btn" onclick="logout()" aria-label="Log out">
+            <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+            Log Out
+        </button>
+    </div>
+</header>
+
+<!-- ================================================
+     LAYOUT
+     ================================================ -->
+<div class="layout">
+
+    <!-- SIDEBAR (rendered by /js/layout.js, role-based) -->
+    <nav class="sidebar" id="sidebar" role="navigation" aria-label="Module navigation">
+        <!-- Navigation is rendered by the shared /js/layout.js (role-based) -->
+    </nav>
+
+    <!-- SIDEBAR OVERLAY for mobile -->
+    <div id="sidebarOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:299;"></div>
+
+    <!-- MAIN CONTENT -->
+    <main class="content" id="mainContent">
+        <div class="page-header">
+            <div class="page-label">Supplier Management</div>
+            <h2>Manage Your Supplier Network</h2>
+            <p class="page-desc">Register suppliers, manage contract terms and maintain your approved supplier list.</p>
+        </div>
+
+        <!-- Register New Supplier -->
+        <section class="card" id="registerSupplierCard">
+            <div class="section-header">
+                <h3><i class="fas fa-plus-circle section-icon" aria-hidden="true"></i>Register New Supplier</h3>
+            </div>
+
+            <form id="supplierForm" novalidate>
+                <div class="form-grid cols-3">
+                    <div>
+                        <label for="s_name">Supplier Name</label>
+                        <input type="text" id="s_name" required autocomplete="off" placeholder="e.g. Acme Textiles Ltd.">
+                    </div>
+                    <div>
+                        <label for="s_contact">Contact (Phone Number)</label>
+                        <input type="tel" id="s_contact" required autocomplete="off" inputmode="numeric" maxlength="10" pattern="0[0-9]{9}" placeholder="e.g. 0771234567">
+                    </div>
+                    <div>
+                        <label for="s_category">Material Category</label>
+                        <input type="text" id="s_category" required autocomplete="off" placeholder="e.g. Cotton, Polyester, Dyes">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="supplierSubmitBtn">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Register Supplier
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="resetSupplierForm()">Reset</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Edit Supplier -->
+        <section class="card hidden" id="editSupplierPanel">
+            <div class="section-header">
+                <h3><i class="fas fa-edit section-icon" aria-hidden="true"></i>Edit Supplier — <span id="editSupplierTitle"></span></h3>
+            </div>
+
+            <form id="editSupplierForm" novalidate>
+                <input type="hidden" id="editSupplierId">
+                <div class="form-grid cols-3">
+                    <div>
+                        <label for="editSupplierName">Supplier Name</label>
+                        <input type="text" id="editSupplierName" required autocomplete="off">
+                    </div>
+                    <div>
+                        <label for="editSupplierContact">Contact (Phone Number)</label>
+                        <input type="tel" id="editSupplierContact" required autocomplete="off" inputmode="numeric" maxlength="10" pattern="0[0-9]{9}">
+                    </div>
+                    <div>
+                        <label for="editSupplierCategory">Material Category</label>
+                        <input type="text" id="editSupplierCategory" required autocomplete="off" placeholder="e.g. Cotton, Polyester, Dyes">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save" aria-hidden="true"></i> Update Supplier
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="cancelEditSupplier()">Cancel</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Supplier List + Search -->
+        <section class="card" id="supplierListCard">
+            <div class="section-header">
+                <div>
+                    <h3><i class="fas fa-list section-icon" aria-hidden="true"></i>Suppliers</h3>
+                    <div class="section-desc">Search by name or filter by material category.</div>
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-secondary" onclick="exportSuppliers(this)" id="exportBtn">
+                        <i class="fas fa-download" aria-hidden="true"></i> Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="filters">
+                <div>
+                    <label for="f_name">Search by name</label>
+                    <input type="text" id="f_name" placeholder="e.g. Acme Textiles" autocomplete="off">
+                </div>
+                <div>
+                    <label for="f_category">Filter by material category</label>
+                    <input type="text" id="f_category" placeholder="e.g. Cotton" autocomplete="off">
+                </div>
+                <div class="filter-actions">
+                    <button class="btn btn-primary" onclick="loadSuppliers()">
+                        <i class="fas fa-search" aria-hidden="true"></i> Search
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearFilters()">
+                        <i class="fas fa-times" aria-hidden="true"></i> Clear
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Contact</th>
+                            <th>Material Category</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="supplierTableBody">
+                        <tr class="state-row"><td colspan="6"><div class="state-block loading-state" role="status"><span class="spinner lg" aria-hidden="true"></span><span>Loading suppliers…</span></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Contract Terms Panel -->
+        <section class="card hidden" id="contractPanel">
+            <div class="section-header">
+                <h3><i class="fas fa-file-contract section-icon" aria-hidden="true"></i>Contract Terms <span id="contractSupplierName"></span></h3>
+                <button class="btn btn-ghost btn-sm" onclick="closeContractPanel()">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i> Back to supplier list
+                </button>
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Terms</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="contractTableBody"></tbody>
+                </table>
+            </div>
+
+            <h4 class="section-subtitle" id="contractFormTitle">Add Contract</h4>
+            <form id="contractForm" novalidate>
+                <input type="hidden" id="c_contractId">
+                <div class="mb-2">
+                    <label for="c_terms">Terms</label>
+                    <textarea id="c_terms" rows="3" required placeholder="Enter contract terms and conditions..."></textarea>
+                </div>
+                <div class="form-grid">
+                    <div>
+                        <label for="c_start">Start Date</label>
+                        <input type="date" id="c_start" required>
+                    </div>
+                    <div>
+                        <label for="c_end">End Date</label>
+                        <input type="date" id="c_end" required>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="contractSubmitBtn">
+                        <i class="fas fa-plus" aria-hidden="true"></i> <span id="contractSubmitLabel">Add Contract</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary hidden" id="contractCancelEditBtn" onclick="resetContractForm()">
+                        Cancel Edit
+                    </button>
+                </div>
+            </form>
+        </section>
+
+    </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/layout.js"></script>
+<script>initLayout();</script>
+<script src="/js/suppliers.js"></script>
+
+</body>
+</html>
